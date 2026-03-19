@@ -337,9 +337,9 @@
   
   <div class="subtitle">Tested with TurnItIn, PaperPal, ZeroGPT and more...</div>
 
-  <!-- input -->
+  <!-- input with new demo text -->
   <div class="input-area">
-    <textarea id="inputText" placeholder="paste or write your AI text ...">The quick brown fox jumps over the lazy dog - it's a classic test. AI generated content—like this—looks robotic. Let's humanize it — with random Cyrillic lookalikes and replace any kind of dash -- including these.</textarea>
+    <textarea id="inputText" placeholder="paste or write your AI text ...">Artificial intelligence has revolutionized content creation—from blog posts to academic essays. However, AI-generated text often gets flagged by detectors like Turnitin—leading to false positives. This tool replaces characters with Cyrillic lookalikes—making the text appear more 'human'—while preserving readability. Try it now—and see the difference!</textarea>
   </div>
 
   <!-- buttons: humanize, copy, download -->
@@ -390,26 +390,31 @@
 
     // Function to replace all types of dashes with comma
     function replaceDashesWithComma(text) {
-      // Regular expression to match any kind of dash:
-      // - hyphen-minus: -
-      // - en dash: –
-      // - em dash: —
-      // - any other dash-like characters
+      // Regular expression to match any kind of dash
       return text.replace(/[-–—―−‐᠆⸺⸻﹘﹣－]/g, ',');
     }
 
-    // humanize function: random interval replacement >50% of chars + dash replacement
+    // Function to replace multiple consecutive commas with a single comma
+    function normalizeCommas(text) {
+      return text.replace(/,{2,}/g, ',');
+    }
+
+    // humanize function: dash replacement, comma normalization, random Cyrillic replacement
     function humanizeText(original) {
       if (!original) return '';
       
       // First replace all dashes with commas
-      const dashReplaced = replaceDashesWithComma(original);
+      let processed = replaceDashesWithComma(original);
       
+      // Then normalize multiple commas into single commas
+      processed = normalizeCommas(processed);
+      
+      // Then apply random Cyrillic replacement
       let result = '';
-      const total = dashReplaced.length;
+      const total = processed.length;
 
       for (let i = 0; i < total; i++) {
-        const ch = dashReplaced[i];
+        const ch = processed[i];
         // random replacement chance ~ 72% (well above 50)
         const shouldReplace = Math.random() < 0.72; 
         if (shouldReplace && mapping.has(ch)) {
