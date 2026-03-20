@@ -393,11 +393,9 @@
     
     // Different space-like entities to randomly replace regular spaces
     const spaceReplacements = [
-      ' ',      // keep regular space (30% chance, we'll handle in logic)
+      ' ',      // keep regular space
       ' ',      // &nbsp; (non-breaking space)
       ' ',      // narrow no-break space
-      '​ ',     // ZWSP + space (invisible + visible)
-      ' ' + ZWSP, // space + ZWSP
     ];
 
     // Function to replace all types of dashes with a space
@@ -411,42 +409,66 @@
       return text.replace(/ {2,}/g, ' ');
     }
 
-    // Function to randomly inject zero-width spaces and replace spaces
-    function addObfuscation(text) {
+    // Function to add 1-3 zero-width spaces before or after words (not between letters)
+    function addZwspAroundWords(text) {
+      // Split into words (sequences of non-space characters) and spaces
+      const tokens = text.split(/(\s+)/);
+      
+      for (let i = 0; i < tokens.length; i++) {
+        const token = tokens[i];
+        
+        // If token is a word (contains non-space characters and not just spaces)
+        if (token.trim().length > 0) {
+          // 60% chance to add ZWSPs around this word
+          if (Math.random() < 0.6) {
+            // Randomly decide to add before (60% chance) or after (40% chance)
+            const addBefore = Math.random() < 0.6;
+            
+            // Generate 1-3 zero-width spaces
+            const zwspCount = Math.floor(Math.random() * 3) + 1; // 1, 2, or 3
+            const zwspSequence = ZWSP.repeat(zwspCount);
+            
+            if (addBefore) {
+              tokens[i] = zwspSequence + token;
+            } else {
+              tokens[i] = token + zwspSequence;
+            }
+          }
+        }
+      }
+      
+      return tokens.join('');
+    }
+
+    // Function to randomly replace spaces with obfuscated versions
+    function obfuscateSpaces(text) {
       let result = '';
       const chars = text.split('');
       
       for (let i = 0; i < chars.length; i++) {
         const ch = chars[i];
-        result += ch;
         
-        // Randomly insert zero-width space after some characters (30% chance)
-        if (Math.random() < 0.3) {
-          result += ZWSP;
-        }
-        
-        // If current character is a space, maybe replace it with something else
         if (ch === ' ') {
-          // Decide whether to replace this space (70% chance to replace)
+          // 70% chance to replace the space with something else
           if (Math.random() < 0.7) {
-            // Choose a replacement from our list (excluding the last character we already added)
-            // We'll reconstruct: remove the space we just added and replace with something else
-            result = result.slice(0, -1); // remove the space we added
-            
-            // 30% chance to keep regular space, 70% chance to use other obfuscations
             const rand = Math.random();
-            if (rand < 0.3) {
-              result += ' '; // regular space
-            } else if (rand < 0.5) {
+            if (rand < 0.4) {
               result += ' '; // &nbsp;
             } else if (rand < 0.7) {
               result += ' '; // narrow no-break space
-            } else if (rand < 0.85) {
-              result += ZWSP + ' '; // ZWSP + space
             } else {
-              result += ' ' + ZWSP; // space + ZWSP
+              // Keep regular space but maybe add ZWSP around it
+              if (Math.random() < 0.5) {
+                result += ZWSP + ' ';
+              } else {
+                result += ' ' + ZWSP;
+              }
             }
+          } else {
+            result += ' '; // keep regular space
           }
+        } else {
+          result += ch;
         }
       }
       
@@ -475,8 +497,11 @@
         }
       }
       
-      // Step 4: Add zero-width spaces and obfuscate spaces
-      const finalResult = addObfuscation(cyrillicResult);
+      // Step 4: Add ZWSPs around words (not between letters)
+      let withZwsp = addZwspAroundWords(cyrillicResult);
+      
+      // Step 5: Obfuscate spaces
+      const finalResult = obfuscateSpaces(withZwsp);
       
       return finalResult;
     }
@@ -521,7 +546,6 @@
         await navigator.clipboard.writeText(currentHumanized);
         
         // visual feedback
-        const originalText = copyBtn.innerHTML;
         copyBtn.innerHTML = '<i>✓</i><span>copied!</span>';
         
         setTimeout(() => {
@@ -547,32 +571,37 @@
       setTimeout(() => copyBtn.style.transform = 'scale(1)', 100);
     });
 
-    // download button functionality
+    // download button functionality - FIXED: proper HTML document structure
     downloadBtn.addEventListener('click', () => {
       if (!currentHumanized) return;
 
-      const style = `
-        <style>
-          body { 
-            font-family: 'Times New Roman', Times, serif; 
-            font-size: 12pt; 
-            line-height: 1.5; 
-            color: #000; 
-            background: #fff; 
-            padding: 2rem; 
-            max-width: 800px; 
-            margin: 0 auto; 
-            white-space: pre-wrap;
-          }
-        </style>
-      `;
-      const content = `<!DOCTYPE html>
+      // Create a proper HTML document with correct MIME type
+      const docContent = `<!DOCTYPE html>
 <html>
-<head><meta charset="UTF-8"><title>humanized by SpoofOut</title>${style}</head>
-<body>${currentHumanized.replace(/\n/g, '<br>')}</body>
+<head>
+  <meta charset="UTF-8">
+  <title>Humanized by SpoofOut</title>
+  <style>
+    body { 
+      font-family: 'Times New Roman', Times, serif; 
+      font-size: 12pt; 
+      line-height: 1.5; 
+      color: #000; 
+      background: #fff; 
+      padding: 2rem; 
+      max-width: 800px; 
+      margin: 0 auto; 
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  ${currentHumanized.replace(/\n/g, '<br>')}
+</body>
 </html>`;
 
-      const blob = new Blob([content], { type: 'application/msword' });
+      // Use application/msword with proper UTF-8 BOM for better compatibility
+      const blob = new Blob(['\uFEFF' + docContent], { type: 'application/msword' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
