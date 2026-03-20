@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SpoofOut Humanizer · Humanize Without Changing Your Content</title>
+  <title>SpoofOut Humanizer · minimal</title>
   <style>
     * {
       margin: 0;
@@ -400,14 +400,15 @@
       ' ' + ZWSP, // space + ZWSP
     ];
 
-    // Function to replace all types of dashes with comma
-    function replaceDashesWithComma(text) {
-      return text.replace(/[-–—―−‐᠆⸺⸻﹘﹣－]/g, ',');
+    // Function to replace all types of dashes with a space
+    function replaceDashesWithSpace(text) {
+      // Regular expression to match any kind of dash
+      return text.replace(/[-–—―−‐᠆⸺⸻﹘﹣－]/g, ' ');
     }
 
-    // Function to replace multiple consecutive commas with a single comma
-    function normalizeCommas(text) {
-      return text.replace(/,{2,}/g, ',');
+    // Function to replace multiple consecutive spaces with a single space
+    function normalizeSpaces(text) {
+      return text.replace(/ {2,}/g, ' ');
     }
 
     // Function to randomly inject zero-width spaces and replace spaces
@@ -456,11 +457,11 @@
     function humanizeText(original) {
       if (!original) return '';
       
-      // Step 1: Replace dashes with commas
-      let processed = replaceDashesWithComma(original);
+      // Step 1: Replace dashes with spaces
+      let processed = replaceDashesWithSpace(original);
       
-      // Step 2: Normalize multiple commas
-      processed = normalizeCommas(processed);
+      // Step 2: Normalize multiple spaces
+      processed = normalizeSpaces(processed);
       
       // Step 3: Apply random Cyrillic replacement
       let cyrillicResult = '';
