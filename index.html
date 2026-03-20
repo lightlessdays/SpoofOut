@@ -388,9 +388,20 @@
 
     let currentHumanized = '';
 
+    // Zero-width space character (U+200B)
+    const ZWSP = '\u200B';
+    
+    // Different space-like entities to randomly replace regular spaces
+    const spaceReplacements = [
+      ' ',      // keep regular space (30% chance, we'll handle in logic)
+      ' ',      // &nbsp; (non-breaking space)
+      ' ',      // narrow no-break space
+      '​ ',     // ZWSP + space (invisible + visible)
+      ' ' + ZWSP, // space + ZWSP
+    ];
+
     // Function to replace all types of dashes with comma
     function replaceDashesWithComma(text) {
-      // Regular expression to match any kind of dash
       return text.replace(/[-–—―−‐᠆⸺⸻﹘﹣－]/g, ',');
     }
 
@@ -399,31 +410,74 @@
       return text.replace(/,{2,}/g, ',');
     }
 
-    // humanize function: dash replacement, comma normalization, random Cyrillic replacement
+    // Function to randomly inject zero-width spaces and replace spaces
+    function addObfuscation(text) {
+      let result = '';
+      const chars = text.split('');
+      
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        result += ch;
+        
+        // Randomly insert zero-width space after some characters (30% chance)
+        if (Math.random() < 0.3) {
+          result += ZWSP;
+        }
+        
+        // If current character is a space, maybe replace it with something else
+        if (ch === ' ') {
+          // Decide whether to replace this space (70% chance to replace)
+          if (Math.random() < 0.7) {
+            // Choose a replacement from our list (excluding the last character we already added)
+            // We'll reconstruct: remove the space we just added and replace with something else
+            result = result.slice(0, -1); // remove the space we added
+            
+            // 30% chance to keep regular space, 70% chance to use other obfuscations
+            const rand = Math.random();
+            if (rand < 0.3) {
+              result += ' '; // regular space
+            } else if (rand < 0.5) {
+              result += ' '; // &nbsp;
+            } else if (rand < 0.7) {
+              result += ' '; // narrow no-break space
+            } else if (rand < 0.85) {
+              result += ZWSP + ' '; // ZWSP + space
+            } else {
+              result += ' ' + ZWSP; // space + ZWSP
+            }
+          }
+        }
+      }
+      
+      return result;
+    }
+
+    // Main humanize function
     function humanizeText(original) {
       if (!original) return '';
       
-      // First replace all dashes with commas
+      // Step 1: Replace dashes with commas
       let processed = replaceDashesWithComma(original);
       
-      // Then normalize multiple commas into single commas
+      // Step 2: Normalize multiple commas
       processed = normalizeCommas(processed);
       
-      // Then apply random Cyrillic replacement
-      let result = '';
-      const total = processed.length;
-
-      for (let i = 0; i < total; i++) {
+      // Step 3: Apply random Cyrillic replacement
+      let cyrillicResult = '';
+      for (let i = 0; i < processed.length; i++) {
         const ch = processed[i];
-        // random replacement chance ~ 72% (well above 50)
-        const shouldReplace = Math.random() < 0.72; 
+        const shouldReplace = Math.random() < 0.72;
         if (shouldReplace && mapping.has(ch)) {
-          result += mapping.get(ch);
+          cyrillicResult += mapping.get(ch);
         } else {
-          result += ch;
+          cyrillicResult += ch;
         }
       }
-      return result;
+      
+      // Step 4: Add zero-width spaces and obfuscate spaces
+      const finalResult = addObfuscation(cyrillicResult);
+      
+      return finalResult;
     }
 
     // humanize button click
